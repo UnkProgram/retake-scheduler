@@ -1,5 +1,6 @@
 """Тесты проверки конфликтов."""
 from scheduler.api.conflicts import check_move, find_conflicts
+
 from scheduler.core.models import Assignment, Exam, Problem, Room, Slot, Student, Teacher
 
 
