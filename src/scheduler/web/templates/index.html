@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2>Состояние данных</h2>
+  <div class="grid">
+    {% for name, value in stats.items() %}
+    <div><div class="stat">{{ value }}</div><div class="muted">{{ name }}</div></div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <h2>1. Токен администратора</h2>
+  <p class="muted">Нужен для импорта, генерации и правки расписания, если на сервере задан ADMIN_TOKEN.</p>
+  <input id="token" type="password" placeholder="Токен (необязательно)">
+</div>
+
+<div class="card">
+  <h2>2. Загрузка исходных данных (CSV)</h2>
+  <p class="muted">Обязательные файлы: аудитории, слоты, преподаватели, пересдачи. Студенты — по желанию.</p>
+  <div class="grid">
+    <div><label>Аудитории (rooms.csv)</label><input type="file" id="f-rooms" accept=".csv"></div>
+    <div><label>Слоты (slots.csv)</label><input type="file" id="f-slots" accept=".csv"></div>
+    <div><label>Преподаватели (teachers.csv)</label><input type="file" id="f-teachers" accept=".csv"></div>
+    <div><label>Пересдачи (exams.csv)</label><input type="file" id="f-exams" accept=".csv"></div>
+    <div><label>Студенты (students.csv)</label><input type="file" id="f-students" accept=".csv"></div>
+  </div>
+  <p><button id="btn-import">Загрузить данные</button></p>
+  <div id="msg-import" class="msg"></div>
+</div>
+
+<div class="card">
+  <h2>3. Составление расписания</h2>
+  <p><button id="btn-generate">Составить расписание</button>
+     <a class="btn secondary" href="/schedule">Открыть расписание</a>
+     <a class="btn secondary" href="/api/export/csv">Скачать CSV</a>
+     <a class="btn secondary" href="/api/export/xlsx">Скачать XLSX</a></p>
+  <div id="msg-generate" class="msg"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const tokenInput = document.getElementById("token");
+  tokenInput.value = sessionStorage.getItem("adminToken") || "";
+  tokenInput.addEventListener("input", () => sessionStorage.setItem("adminToken", tokenInput.value));
+
+  async function readFile(id) {
+    const file = document.getElementById(id).files[0];
+    return file ? await file.text() : "";
+  }
+
+  document.getElementById("btn-import").addEventListener("click", async () => {
+    const out = document.getElementById("msg-import");
+    const body = {
+      rooms: await readFile("f-rooms"), slots: await readFile("f-slots"),
+      teachers: await readFile("f-teachers"), exams: await readFile("f-exams"),
+      students: await readFile("f-students"),
+    };
+    const response = await fetch("/api/import", {
+      method: "POST", headers: adminHeaders(), body: JSON.stringify(body) });
+    const data = await response.json();
+    if (response.ok) {
+      showMessage(out, "Данные загружены. Пересдач: " + data.exams, true);
+      setTimeout(() => location.reload(), 800);
+    } else {
+      const errors = data.errors || [data.detail || "Ошибка"];
+      showMessage(out, errors.join("\n"), false);
+    }
+  });
+
+  document.getElementById("btn-generate").addEventListener("click", async () => {
+    const out = document.getElementById("msg-generate");
+    const response = await fetch("/api/schedule/generate", { method: "POST", headers: adminHeaders() });
+    const data = await response.json();
+    if (!response.ok) { showMessage(out, data.detail || "Ошибка", false); return; }
+    let text = "Размещено " + data.scheduled + " из " + data.total + ".";
+    if (data.unscheduled.length) {
+      text += "\nНе удалось разместить:\n" + data.unscheduled
+        .map(u => "• " + u.subject + " (№" + u.exam_id + "): " + u.reason).join("\n");
+    }
+    showMessage(out, text, data.complete);
+  });
+</script>
+{% endblock %}
