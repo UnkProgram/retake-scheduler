@@ -1,11 +1,11 @@
 """Тесты импорта CSV."""
+
 from scheduler.importers.csv_importer import import_problem
 
 ROOMS = "name,capacity\nА-101,30\nБ-201,4\n"
 SLOTS = "date,start,end\n2026-12-14,09:00,10:00\n2026-12-14,10:00,11:00\n2026-12-15,09:00,10:00\n"
 TEACHERS = (
-    "name,available\nИванов,*\nПетров,2026-12-14\n"
-    "Сидоров,2026-12-15 09:00|2026-12-14 10:00\n"
+    "name,available\nИванов,*\nПетров,2026-12-14\nСидоров,2026-12-15 09:00|2026-12-14 10:00\n"
 )
 EXAMS = "subject,teachers,students\nБД,Иванов|Петров,Аня|Борис\nОС,Сидоров,Аня\n"
 

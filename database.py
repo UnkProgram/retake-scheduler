@@ -1,4 +1,5 @@
 """Хранение данных в SQLite (стандартный модуль sqlite3)."""
+
 from __future__ import annotations
 
 import sqlite3
@@ -42,8 +43,15 @@ CREATE TABLE IF NOT EXISTS assignments (
 """
 
 _DATA_TABLES = (
-    "assignments", "exam_students", "exam_teachers", "exams",
-    "teacher_slots", "students", "teachers", "rooms", "slots",
+    "assignments",
+    "exam_students",
+    "exam_teachers",
+    "exams",
+    "teacher_slots",
+    "students",
+    "teachers",
+    "rooms",
+    "slots",
 )
 
 
@@ -97,26 +105,40 @@ def save_problem(conn: sqlite3.Connection, problem: Problem) -> None:
 
 def load_problem(conn: sqlite3.Connection) -> Problem:
     """Читает все данные задачи из БД."""
-    slots = [Slot(r["id"], r["date"], r["start"], r["end"])
-             for r in conn.execute("SELECT * FROM slots ORDER BY date, start")]
-    rooms = [Room(r["id"], r["name"], r["capacity"])
-             for r in conn.execute("SELECT * FROM rooms ORDER BY id")]
+    slots = [
+        Slot(r["id"], r["date"], r["start"], r["end"])
+        for r in conn.execute("SELECT * FROM slots ORDER BY date, start")
+    ]
+    rooms = [
+        Room(r["id"], r["name"], r["capacity"])
+        for r in conn.execute("SELECT * FROM rooms ORDER BY id")
+    ]
     available: dict[int, set[int]] = {}
     for r in conn.execute("SELECT teacher_id, slot_id FROM teacher_slots"):
         available.setdefault(r["teacher_id"], set()).add(r["slot_id"])
-    teachers = [Teacher(r["id"], r["name"], frozenset(available.get(r["id"], set())))
-                for r in conn.execute("SELECT * FROM teachers ORDER BY id")]
-    students = [Student(r["id"], r["name"], r["grp"])
-                for r in conn.execute("SELECT * FROM students ORDER BY id")]
+    teachers = [
+        Teacher(r["id"], r["name"], frozenset(available.get(r["id"], set())))
+        for r in conn.execute("SELECT * FROM teachers ORDER BY id")
+    ]
+    students = [
+        Student(r["id"], r["name"], r["grp"])
+        for r in conn.execute("SELECT * FROM students ORDER BY id")
+    ]
     exam_teachers: dict[int, list[int]] = {}
     for r in conn.execute("SELECT exam_id, teacher_id FROM exam_teachers ORDER BY teacher_id"):
         exam_teachers.setdefault(r["exam_id"], []).append(r["teacher_id"])
     exam_students: dict[int, list[int]] = {}
     for r in conn.execute("SELECT exam_id, student_id FROM exam_students ORDER BY student_id"):
         exam_students.setdefault(r["exam_id"], []).append(r["student_id"])
-    exams = [Exam(r["id"], r["subject"], tuple(exam_teachers.get(r["id"], [])),
-                  tuple(exam_students.get(r["id"], [])))
-             for r in conn.execute("SELECT * FROM exams ORDER BY id")]
+    exams = [
+        Exam(
+            r["id"],
+            r["subject"],
+            tuple(exam_teachers.get(r["id"], [])),
+            tuple(exam_students.get(r["id"], [])),
+        )
+        for r in conn.execute("SELECT * FROM exams ORDER BY id")
+    ]
     return Problem(slots, rooms, teachers, students, exams)
 
 
@@ -132,8 +154,10 @@ def save_assignments(conn: sqlite3.Connection, assignments: Iterable[Assignment]
 
 def load_assignments(conn: sqlite3.Connection) -> list[Assignment]:
     """Возвращает текущее расписание."""
-    return [Assignment(r["exam_id"], r["slot_id"], r["room_id"])
-            for r in conn.execute("SELECT * FROM assignments ORDER BY exam_id")]
+    return [
+        Assignment(r["exam_id"], r["slot_id"], r["room_id"])
+        for r in conn.execute("SELECT * FROM assignments ORDER BY exam_id")
+    ]
 
 
 def set_assignment(conn: sqlite3.Connection, assignment: Assignment) -> None:

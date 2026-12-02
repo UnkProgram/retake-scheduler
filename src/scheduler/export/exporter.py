@@ -1,4 +1,5 @@
 """Формирование и экспорт расписания в CSV и XLSX."""
+
 from __future__ import annotations
 
 import csv
@@ -23,18 +24,20 @@ def schedule_rows(problem: Problem, assignments: Iterable[Assignment]) -> list[d
     rows = []
     for a in assignments:
         exam, slot, room = exams[a.exam_id], slots[a.slot_id], rooms[a.room_id]
-        rows.append({
-            "exam_id": a.exam_id,
-            "slot_id": a.slot_id,
-            "room_id": a.room_id,
-            "Дата": slot.date,
-            "Начало": slot.start,
-            "Конец": slot.end,
-            "Аудитория": room.name,
-            "Предмет": exam.subject,
-            "Комиссия": "; ".join(teachers[t].name for t in exam.teacher_ids),
-            "Студенты": "; ".join(students[s].name for s in exam.student_ids),
-        })
+        rows.append(
+            {
+                "exam_id": a.exam_id,
+                "slot_id": a.slot_id,
+                "room_id": a.room_id,
+                "Дата": slot.date,
+                "Начало": slot.start,
+                "Конец": slot.end,
+                "Аудитория": room.name,
+                "Предмет": exam.subject,
+                "Комиссия": "; ".join(teachers[t].name for t in exam.teacher_ids),
+                "Студенты": "; ".join(students[s].name for s in exam.student_ids),
+            }
+        )
     rows.sort(key=lambda r: (r["Дата"], r["Начало"], r["Аудитория"]))
     return rows
 

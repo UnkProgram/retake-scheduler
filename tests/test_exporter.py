@@ -1,4 +1,5 @@
 """Тесты экспорта расписания."""
+
 import io
 
 from openpyxl import load_workbook

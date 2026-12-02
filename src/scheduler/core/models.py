@@ -1,4 +1,5 @@
 """Модели предметной области планировщика пересдач и защит."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

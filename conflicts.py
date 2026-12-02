@@ -1,4 +1,5 @@
 """Проверка конфликтов в расписании (для ручной корректировки и контроля)."""
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -44,20 +45,24 @@ def find_conflicts(problem: Problem, assignments: Iterable[Assignment]) -> list[
             )
             continue
         if len(exam.student_ids) > room.capacity:
-            conflicts.append(Conflict(
-                "capacity",
-                f"«{exam.subject}»: {len(exam.student_ids)} студентов не помещаются в "
-                f"аудиторию {room.name} (мест: {room.capacity})",
-                (exam.id,),
-            ))
+            conflicts.append(
+                Conflict(
+                    "capacity",
+                    f"«{exam.subject}»: {len(exam.student_ids)} студентов не помещаются в "
+                    f"аудиторию {room.name} (мест: {room.capacity})",
+                    (exam.id,),
+                )
+            )
         for teacher_id in exam.teacher_ids:
             teacher = teachers[teacher_id]
             if a.slot_id not in teacher.available:
-                conflicts.append(Conflict(
-                    "teacher_unavailable",
-                    f"{teacher.name} не может в {slot.key} («{exam.subject}»)",
-                    (exam.id,),
-                ))
+                conflicts.append(
+                    Conflict(
+                        "teacher_unavailable",
+                        f"{teacher.name} не может в {slot.key} («{exam.subject}»)",
+                        (exam.id,),
+                    )
+                )
             teacher_use.setdefault((teacher_id, a.slot_id), []).append(exam.id)
         for student_id in exam.student_ids:
             student_use.setdefault((student_id, a.slot_id), []).append(exam.id)
@@ -65,26 +70,32 @@ def find_conflicts(problem: Problem, assignments: Iterable[Assignment]) -> list[
 
     for (teacher_id, slot_id), ids in teacher_use.items():
         if len(ids) > 1:
-            conflicts.append(Conflict(
-                "teacher_overlap",
-                f"{teachers[teacher_id].name} занят одновременно в {slots[slot_id].key}",
-                tuple(ids),
-            ))
+            conflicts.append(
+                Conflict(
+                    "teacher_overlap",
+                    f"{teachers[teacher_id].name} занят одновременно в {slots[slot_id].key}",
+                    tuple(ids),
+                )
+            )
     for (student_id, slot_id), ids in student_use.items():
         if len(ids) > 1:
-            conflicts.append(Conflict(
-                "student_overlap",
-                f"{students[student_id].name} участвует в нескольких пересдачах в "
-                f"{slots[slot_id].key}",
-                tuple(ids),
-            ))
+            conflicts.append(
+                Conflict(
+                    "student_overlap",
+                    f"{students[student_id].name} участвует в нескольких пересдачах в "
+                    f"{slots[slot_id].key}",
+                    tuple(ids),
+                )
+            )
     for (room_id, slot_id), ids in room_use.items():
         if len(ids) > 1:
-            conflicts.append(Conflict(
-                "room_overlap",
-                f"Аудитория {rooms[room_id].name} занята несколько раз в {slots[slot_id].key}",
-                tuple(ids),
-            ))
+            conflicts.append(
+                Conflict(
+                    "room_overlap",
+                    f"Аудитория {rooms[room_id].name} занята несколько раз в {slots[slot_id].key}",
+                    tuple(ids),
+                )
+            )
     return conflicts
 
 

@@ -10,6 +10,7 @@
 - students: name, group                     (необязательный файл)
 - exams:    subject, teachers, students     (имена через «|»)
 """
+
 from __future__ import annotations
 
 import csv
@@ -233,12 +234,14 @@ def parse_exams(
                 student = Student(len(students) + 1, learner, "")
                 students.append(student)
                 student_ids[learner] = student.id
-        exams.append(Exam(
-            len(exams) + 1,
-            subject,
-            tuple(teacher_ids[n] for n in names),
-            tuple(student_ids[s] for s in learners),
-        ))
+        exams.append(
+            Exam(
+                len(exams) + 1,
+                subject,
+                tuple(teacher_ids[n] for n in names),
+                tuple(student_ids[s] for s in learners),
+            )
+        )
     return exams
 
 

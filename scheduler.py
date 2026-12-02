@@ -10,6 +10,7 @@
 мягкой стоимости: меньше «окон» у преподавателей, равномерная нагрузка по дням,
 более ранние слоты, аудитории без лишнего запаса мест.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

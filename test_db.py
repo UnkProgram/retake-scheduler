@@ -1,4 +1,5 @@
 """Тесты слоя базы данных."""
+
 from scheduler.core.models import Assignment, Exam, Problem, Room, Slot, Student, Teacher
 from scheduler.db import database
 
