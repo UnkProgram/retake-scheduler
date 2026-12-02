@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Расписание{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Фильтры</h2>
+  <form method="get" class="row">
+    <div><label>Преподаватель</label>
+      <input name="teacher" value="{{ filters.teacher }}" list="teachers" placeholder="Фамилия">
+      <datalist id="teachers">{% for t in teachers %}<option value="{{ t.name }}">{% endfor %}</datalist></div>
+    <div><label>Аудитория</label>
+      <select name="room"><option value="">Все</option>
+        {% for r in rooms %}<option value="{{ r.name }}" {% if filters.room == r.name %}selected{% endif %}>{{ r.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Студент</label><input name="student" value="{{ filters.student }}" placeholder="Фамилия"></div>
+    <div><button type="submit">Применить</button> <a class="btn secondary" href="/schedule">Сбросить</a></div>
+  </form>
+</div>
+
+{% if conflicts %}
+<div class="card" style="border-color:#c0392b">
+  <h2 style="color:#c0392b">Конфликты в расписании ({{ conflicts|length }})</h2>
+  <ul>{% for c in conflicts %}<li>{{ c.message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="card scroll">
+  <h2>Расписание ({{ rows|length }})</h2>
+  {% if rows %}
+  <table>
+    <thead><tr><th>Дата</th><th>Время</th><th>Аудитория</th><th>Предмет</th><th>Комиссия</th><th>Студенты</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr data-exam="{{ r.exam_id }}">
+        <td>{{ r["Дата"] }}</td><td>{{ r["Начало"] }}–{{ r["Конец"] }}</td><td>{{ r["Аудитория"] }}</td>
+        <td>{{ r["Предмет"] }}</td><td>{{ r["Комиссия"] }}</td><td>{{ r["Студенты"] }}</td>
+        <td><button class="secondary" data-edit="{{ r.exam_id }}" data-slot="{{ r.slot_id }}" data-room="{{ r.room_id }}">Изменить</button></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Расписание пока пусто. Загрузите данные и составьте расписание на <a href="/">главной странице</a>.</p>
+  {% endif %}
+</div>
+
+<div class="card" id="editor" style="display:none">
+  <h2>Ручная корректировка <span id="editor-title" class="muted"></span></h2>
+  <div class="row">
+    <div><label>Слот</label>
+      <select id="edit-slot">{% for s in slots %}<option value="{{ s.id }}">{{ s.date }} {{ s.start }}–{{ s.end }}</option>{% endfor %}</select></div>
+    <div><label>Аудитория</label>
+      <select id="edit-room">{% for r in rooms %}<option value="{{ r.id }}">{{ r.name }} ({{ r.capacity }})</option>{% endfor %}</select></div>
+    <div><button id="edit-save">Сохранить</button> <button class="secondary" id="edit-cancel">Отмена</button></div>
+  </div>
+  <div id="msg-edit" class="msg"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  let currentExam = null;
+  const editor = document.getElementById("editor");
+  const out = document.getElementById("msg-edit");
+
+  document.querySelectorAll("[data-edit]").forEach(button => {
+    button.addEventListener("click", () => {
+      currentExam = button.dataset.edit;
+      document.getElementById("edit-slot").value = button.dataset.slot;
+      document.getElementById("edit-room").value = button.dataset.room;
+      document.getElementById("editor-title").textContent = "(пересдача №" + currentExam + ")";
+      out.className = "msg";
+      editor.style.display = "block";
+      editor.scrollIntoView({ behavior: "smooth" });
+    });
+  });
+  document.getElementById("edit-cancel").addEventListener("click", () => { editor.style.display = "none"; });
+
+  async function save(force) {
+    const body = {
+      slot_id: Number(document.getElementById("edit-slot").value),
+      room_id: Number(document.getElementById("edit-room").value), force: force };
+    const response = await fetch("/api/schedule/" + currentExam, {
+      method: "PUT", headers: adminHeaders(), body: JSON.stringify(body) });
+    const data = await response.json();
+    if (response.ok) { location.reload(); return; }
+    if (response.status === 409) {
+      const text = data.conflicts.map(c => "• " + c.message).join("\n");
+      if (confirm("Обнаружены конфликты:\n" + text + "\n\nВсё равно сохранить?")) await save(true);
+      else showMessage(out, "Изменение отменено:\n" + text, false);
+      return;
+    }
+    showMessage(out, data.detail || "Ошибка", false);
+  }
+  document.getElementById("edit-save").addEventListener("click", () => save(false));
+</script>
+{% endblock %}
