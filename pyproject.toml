@@ -7,10 +7,13 @@ requires-python = ">=3.12"
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src"]                              # ← убрал "tests"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I"]
+
+[tool.ruff.lint.isort]                     # ← новый блок
+known-first-party = ["scheduler"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
